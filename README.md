@@ -5,26 +5,7 @@
 
 [![CI](https://github.com/awsm-cr/awsm-aot/actions/workflows/ci.yml/badge.svg)](https://github.com/awsm-cr/awsm-aot/actions/workflows/ci.yml)
 
-Pure-Crystal Ahead-of-Time (AOT) compiled code serializer and content-addressed disk cache for [`awsm-jit`](https://github.com/awsm-cr/awsm-jit) native WebAssembly machine code.
-
-`awsm-aot` compiles WebAssembly modules once into compact, versioned `.awsm-aot` binary artifacts with SHA-256 integrity verification, caches them safely on disk across processes and `-Dmt` threads, and materializes them directly into W^X executable memory (`Awsm::Runtime::JIT::CompiledJitFunction`) without re-running the JIT compiler.
-
-## Features
-
-- **Content-Addressed Cache Keys (`Awsm::Aot::CacheKey`)**:
-  - Combines target CPU architecture (`aarch64` / `x86_64`), ABI `format_version`, module SHA-256 digest, JIT `Tier`, `gas_metering`, and `memory64` flags into a deterministic SHA-256 digest
-- **Versioned Binary `.awsm-aot` Format (`Awsm::Aot::Artifact`, `Serializer`)**:
-  - Compact binary layout with `"AWSM_AOT"` magic header, ABI version, target architecture, flags, and per-function signature metadata + raw position-independent machine code
-  - Trailing 32-byte SHA-256 integrity checksum detects truncated, corrupted, or tampered cache files
-  - Zero-recompilation materialization (`Artifact#materialize` / `Artifact#materialize_all`) into fresh W^X `ExecutableBuffer`s
-- **Fiber-Safe & `-Dmt`-Safe Disk Cache (`Awsm::Aot::DiskCache`)**:
-  - Synchronized exclusively with `Sync::RWLock` and `Atomic(Int64)` (no `Mutex`)
-  - Atomic writes via temporary file + `File.rename` so concurrent readers never see partial files
-  - Automatic detection and eviction of corrupt or mismatched entries
-  - Optional `max_bytes` budget with LRU/mtime-based eviction
-  - Live `CacheStats` (`entry_count`, `total_bytes`, `hits`, `misses`)
-- **Module-Level AOT Compiler (`Awsm::Aot::Compiler`)**:
-  - Compiles all JIT-eligible functions in an `Awsm::AST::Module` (including cross-function signature tables) into a ready-to-serialize `Artifact`
+Ahead-of-time compilation for [`awsm-jit`](https://github.com/awsm-cr/awsm-jit): compiles WebAssembly modules to native code and keeps it in a cache on disk that processes can share.
 
 ## Installation
 
@@ -40,62 +21,38 @@ Run `shards install`.
 
 ## Usage
 
-### Compile, Serialize, and Materialize
-
 ```crystal
 require "awsm-aot"
 
-# Compile an AST::Module to an AOT Artifact
-artifact = Awsm::Aot::Compiler.compile_module(
-  ast_module,
-  wasm_bytes,
-  tier: Awsm::Runtime::JIT::Tier::Optimized,
-)
+# In ~/.cache/awsm/aot, with the secret in ~/.config/awsm/aot.key.
+cache = Awsm::Aot::Cache.new
 
-# Serialize to compact .awsm-aot bytes (with SHA-256 checksum)
-bytes = artifact.to_bytes
-
-# Deserialize and materialize into runnable JIT functions
-loaded = Awsm::Aot::Artifact.from_bytes(bytes)
-jit_fns = loaded.materialize_all
-
-if add_fn = jit_fns[0]?
-  results = Awsm::Runtime::JIT::Engine.run(
-    add_fn,
-    [Awsm::Runtime::Value.i32(19), Awsm::Runtime::Value.i32(23)],
-  )
-  puts results[0].as_i32 # => 42
-end
+key = Awsm::Aot::Key.new(wasm, metered: false)
+functions = cache.fetch(key) { Awsm::Aot.compile(info, metered: false) }
 ```
 
-### Content-Addressed Disk Cache
+`info` is the `Awsm::JIT::ModuleInfo` of a validated module, and the result an array of `Awsm::JIT::CompiledFunction`. `Awsm::Aot::Artifact` converts such an array to bytes and back, for use without a cache.
 
-```crystal
-require "awsm-aot"
+## Security
 
-cache = Awsm::Aot::DiskCache.new("/tmp/awsm-aot-cache", max_bytes: 64_i64 * 1024 * 1024)
-key = Awsm::Aot::CacheKey.from_wasm_bytes(
-  wasm_bytes,
-  tier: Awsm::Runtime::JIT::Tier::Optimized,
-)
+Cached code runs with all rights of the process.
 
-# Cache-aside fetch: compiles on miss, loads from disk on hit
-artifact = cache.fetch(key) do
-  Awsm::Aot::Compiler.compile_module(ast_module, key.module_sha256, tier: key.tier)
-end
+- Every entry carries an HMAC-SHA256 signature over its contents and its key. An entry that was changed, cut off, swapped with another or written by someone else is deleted, and the module compiled again.
+- The secret for that is created on first use, in a file only its owner can read. It is refused if others can read it, or if it is inside the cache directory.
+- Neither file is used if another user could write to its directory or replace a parent directory. Access control lists are not examined.
+- The key covers the module, the version and tables of the code generator, the architecture, and gas metering. Generated code does not depend on optional CPU features.
 
-stats = cache.stats
-puts "Cached entries: #{stats.entry_count} (#{stats.total_bytes} bytes), hits: #{stats.hits}, misses: #{stats.misses}"
-```
+This does not protect from other programs of the same user, who can read the secret.
 
-## Development & Testing
+## Development
 
 ```bash
 crystal spec
 crystal spec -Dmt
 crystal tool format --check
-crystal docs
 ```
+
+`conformance/digests.cr` checks that native code does not depend on the process that generated it. It takes a directory of modules, such as the `json` directory that the conformance suite of [`awsm`](https://github.com/awsm-cr/awsm) creates.
 
 ## License
 

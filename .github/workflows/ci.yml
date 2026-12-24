@@ -11,27 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install Crystal
-        uses: crystal-lang/install-crystal@v1
-        with:
-          crystal: latest
-
-      - name: Install dependencies
-        run: shards install
-
-      - name: Run tests
-        run: crystal spec
-
   format:
-    name: Format Check
+    name: Format check
     runs-on: ubuntu-latest
 
     steps:
@@ -46,9 +27,13 @@ jobs:
       - name: Check formatting
         run: crystal tool format --check
 
-  multi-threading:
-    name: Multi-threading Test
-    runs-on: ubuntu-latest
+  test:
+    name: Specs
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest] # x86-64 and ARM
 
     steps:
       - name: Checkout code
@@ -62,5 +47,55 @@ jobs:
       - name: Install dependencies
         run: shards install
 
-      - name: Run tests with multi-threading
+      - name: Run specs
+        run: crystal spec
+
+      - name: Run specs with multi-threading
         run: crystal spec -Dmt
+
+  conformance:
+    name: Reproducible code
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tools: x86_64-linux
+          - os: macos-latest
+            tools: aarch64-macos
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Crystal
+        uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+
+      - name: Install dependencies
+        run: shards install
+
+      - name: Convert the WebAssembly testsuite
+        run: |
+          mkdir tools spec-suite modules
+          curl -sSfL https://github.com/bytecodealliance/wasm-tools/releases/download/v1.264.0/wasm-tools-1.264.0-${{ matrix.tools }}.tar.gz | tar xz -C tools --strip-components 1
+          curl -sSfL https://github.com/WebAssembly/spec/archive/7296ef2a49f97948933a429d754ef3beb4a132ac.tar.gz | tar xz -C spec-suite --strip-components 1
+          cd spec-suite/test/core
+          find . -name '*.wast' | while read -r script; do
+            directory="$GITHUB_WORKSPACE/modules/${script%.wast}"
+            mkdir -p "$directory"
+            "$GITHUB_WORKSPACE/tools/wasm-tools" json-from-wast "$script" -o "$directory/t.json" --wasm-dir "$directory"
+          done
+
+      - name: Build
+        run: crystal build --release conformance/digests.cr -o digests
+
+      - name: Compare
+        run: |
+          for mode in "" metered; do
+            ./digests modules $mode > forward
+            ./digests modules reverse $mode > reverse
+            cmp forward reverse
+          done
