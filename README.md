@@ -27,11 +27,16 @@ require "awsm-aot"
 # In ~/.cache/awsm/aot, with the secret in ~/.config/awsm/aot.key.
 cache = Awsm::Aot::Cache.new
 
-key = Awsm::Aot::Key.new(wasm, metered: false)
-functions = cache.fetch(key) { Awsm::Aot.compile(info, metered: false) }
+# Loads the code of all functions, or compiles and stores it the first time.
+compiled = Awsm::Runtime::CompiledModule.new(Awsm::Binary::Parser.parse(wasm))
+cache.install(compiled.code(metered: false), wasm)
+
+instance = Awsm::Runtime::ModuleInstance.new(store, compiled)
 ```
 
-`info` is the `Awsm::JIT::ModuleInfo` of a validated module, and the result an array of `Awsm::JIT::CompiledFunction`. `Awsm::Aot::Artifact` converts such an array to bytes and back, for use without a cache.
+Code that counts instructions is separate: instances with `max_instructions` in their limits use `compiled.code(metered: true)`.
+
+`Awsm::Aot.compile`, `Cache#load`, `Cache#store` and `Awsm::Aot::Artifact` are the steps of this, for use without a runtime or a cache.
 
 ## Security
 
@@ -53,6 +58,8 @@ crystal tool format --check
 ```
 
 `conformance/digests.cr` checks that native code does not depend on the process that generated it. It takes a directory of modules, such as the `json` directory that the conformance suite of [`awsm`](https://github.com/awsm-cr/awsm) creates.
+
+`conformance/cached_runner.cr` runs that suite from code in the cache.
 
 ## License
 

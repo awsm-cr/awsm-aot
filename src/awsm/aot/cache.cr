@@ -99,6 +99,13 @@ module Awsm::Aot
       end
     end
 
+    # Makes *code* run the functions stored for its module, after compiling and
+    # storing them if necessary. *wasm* is the binary the module was parsed from.
+    def install(code : JIT::ModuleCode, wasm : Bytes) : Nil
+      key = Key.new(wasm, code.metered?)
+      code.install(fetch(key) { Aot.compile(code.info, code.metered?) })
+    end
+
     # Deletes all entries.
     def clear : Nil
       each_file { |path, _| File.delete?(path) }

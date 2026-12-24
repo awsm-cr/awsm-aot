@@ -15,6 +15,8 @@ dependencies:
 development_dependencies:
   awsm-wasm:
     github: awsm-cr/awsm-wasm
+  awsm-runtime:
+    github: awsm-cr/awsm-runtime
   awsm-validator:
     github: awsm-cr/awsm-validator
 
