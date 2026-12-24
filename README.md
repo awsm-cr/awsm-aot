@@ -1,5 +1,8 @@
 # awsm-aot
 
+> [!WARNING]
+> **Experimental.** Artifacts are **not authenticated**: anyone who can write to the cache directory can run native code. Functions that need runtime helpers do not work yet.
+
 [![CI](https://github.com/awsm-cr/awsm-aot/actions/workflows/ci.yml/badge.svg)](https://github.com/awsm-cr/awsm-aot/actions/workflows/ci.yml)
 
 Pure-Crystal Ahead-of-Time (AOT) compiled code serializer and content-addressed disk cache for [`awsm-jit`](https://github.com/awsm-cr/awsm-jit) native WebAssembly machine code.
