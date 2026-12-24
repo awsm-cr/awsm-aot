@@ -377,7 +377,7 @@ module Awsm::Aot
         io.write_bytes(fn.result_count, IO::ByteFormat::LittleEndian)
         io.write_bytes(fn.local_count, IO::ByteFormat::LittleEndian)
         io.write_bytes(fn.result_types.size.to_u32, IO::ByteFormat::LittleEndian)
-        fn.result_types.each { |vt| io.write_byte(vt.value) }
+        fn.result_types.each { |vt| io.write_byte(vt.to_byte) }
         io.write_bytes(fn.code.size.to_u32, IO::ByteFormat::LittleEndian)
         io.write(fn.code)
       end
@@ -453,11 +453,11 @@ module Awsm::Aot
         result_types = Array(Awsm::Types::ValueType).new(Math.min(rt_count.to_i32, 64))
         rt_count.times do
           vt_byte = cursor.read_u8
-          vt = Awsm::Types::ValueType.from_value?(vt_byte)
-          unless vt
+          begin
+            result_types << Awsm::Types::ValueType.from_byte(vt_byte)
+          rescue Awsm::Error::ParseError
             raise InvalidArtifactError.new("Invalid WebAssembly ValueType byte: 0x#{vt_byte.to_s(16)}")
           end
-          result_types << vt
         end
         code_len = cursor.read_u32
         code = cursor.read_bytes(code_len.to_i32)

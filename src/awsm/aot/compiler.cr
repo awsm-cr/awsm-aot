@@ -101,9 +101,8 @@ module Awsm::Aot
       sigs = Array({Int32, Int32}).new(total_funcs, {-1, -1})
 
       defined_count.times do |i|
-        type_idx = mod.function_types[i]
-        func_type = mod.types[type_idx]
         ast_func = mod.functions[i]
+        func_type = mod.types.func_type(ast_func.type_idx)
         locals = func_type.params.types + ast_func.locals
         if bc = Awsm::Runtime::BytecodeCompiler.compile(func_type, ast_func, locals)
           bytecodes[i] = bc
