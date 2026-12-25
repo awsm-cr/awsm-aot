@@ -30,11 +30,22 @@ describe Awsm::Aot::Secret do
 
   it "agrees on one key if created several times at once" do
     with_directory do |directory|
-      path = File.join(directory, "aot.key")
-      signatures = Channel(Bytes).new
-      8.times { spawn { signatures.send(Awsm::Aot::Secret.new(path).sign(Bytes[1])) } }
-      Array.new(8) { signatures.receive }.uniq!.size.should eq(1)
-      Dir.children(directory).should eq(["aot.key"])
+      context = Fiber::ExecutionContext::Parallel.new("secrets", 8)
+      50.times do |i|
+        path = File.join(directory, i.to_s, "new", "aot.key")
+        signatures = Channel(Bytes | Exception).new
+        8.times do
+          context.spawn do
+            signatures.send(Awsm::Aot::Secret.new(path).sign(Bytes[1]))
+          rescue error
+            signatures.send(error)
+          end
+        end
+        results = Array.new(8) { signatures.receive }
+        results.select(Exception).should be_empty
+        results.uniq.size.should eq(1)
+        Dir.children(File.dirname(path)).should eq(["aot.key"])
+      end
     end
   end
 

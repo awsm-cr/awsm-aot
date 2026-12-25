@@ -18,7 +18,7 @@ module Awsm::Aot
     # Raises `InsecurePathError` if another user could write to it, or replace
     # it by renaming one of its parents.
     def self.directory(directory : String) : String
-      Dir.mkdir_p(directory, 0o700)
+      create(directory)
       real = File.realpath(directory)
       info = File.info(real)
       raise Error.new("#{real} is not a directory") unless info.directory?
@@ -37,6 +37,19 @@ module Awsm::Aot
       raise Error.new("#{file.path} is not a regular file") unless info.file?
       raise InsecurePathError.new("#{file.path} belongs to another user") unless own?(info)
       raise InsecurePathError.new("#{file.path} can be accessed by other users") if exposed?(info, ACCESSIBLE_BY_OTHERS)
+    end
+
+    # Other processes may be creating the same directories. `Dir.mkdir_p` fails
+    # if one of them appears after it looked, so it has to look again: at most
+    # once for each of them.
+    private def self.create(directory : String) : Nil
+      attempts = Path[directory].parts.size
+      loop do
+        return Dir.mkdir_p(directory, 0o700)
+      rescue error : File::AlreadyExistsError
+        attempts -= 1
+        raise error if attempts < 0
+      end
     end
 
     private def self.check_parent(path : String) : Nil
