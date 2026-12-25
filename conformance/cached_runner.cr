@@ -2,8 +2,8 @@
 # directory AWSM_AOT. Built together with it:
 #
 #   crystal build --release cached_runner.cr AWSM_CORE/conformance/wast_runner.cr -o runner
-#   AWSM_AOT=cache AWSM_AOT_FILL=1 python3 AWSM_CORE/conformance/run.py runner
-#   AWSM_AOT=cache python3 AWSM_CORE/conformance/run.py runner
+#   AWSM_AOT=cache AWSM_AOT_FILL=1 crystal run AWSM_CORE/conformance/run.cr -- runner
+#   AWSM_AOT=cache crystal run AWSM_CORE/conformance/run.cr -- runner
 #
 # With AWSM_AOT_FILL, modules are compiled into the cache. Without, one that is
 # not in the cache fails, and so does anything that would compile a function.

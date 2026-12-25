@@ -153,6 +153,7 @@ jobs:
         run: |
           export CRYSTAL_PATH="lib:src:../awsm-aot/src:$(crystal env CRYSTAL_PATH)"
           crystal build --release ../awsm-aot/conformance/cached_runner.cr conformance/wast_runner.cr -o runner
+          crystal build conformance/run.cr -o run_testsuite
 
       - name: Run
         working-directory: awsm
@@ -161,7 +162,7 @@ jobs:
           export AWSM_AOT="$HOME/aot/cache"
           for suite in core threads shared-everything; do
             for mode in default metered; do
-              AWSM_AOT_FILL=1 python3 conformance/run.py runner --suite $suite --mode $mode
-              python3 conformance/run.py runner --suite $suite --mode $mode
+              AWSM_AOT_FILL=1 ./run_testsuite runner --suite $suite --mode $mode
+              ./run_testsuite runner --suite $suite --mode $mode
             done
           done
