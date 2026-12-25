@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest] # x86-64 and ARM
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
 
     steps:
       - name: Checkout code
@@ -62,8 +62,8 @@ jobs:
         include:
           - os: ubuntu-latest
             tools: x86_64-linux
-          - os: macos-latest
-            tools: aarch64-macos
+          - os: ubuntu-24.04-arm
+            tools: aarch64-linux
 
     steps:
       - name: Checkout code
@@ -109,8 +109,8 @@ jobs:
         include:
           - os: ubuntu-latest
             tools: x86_64-linux
-          - os: macos-latest
-            tools: aarch64-macos
+          - os: ubuntu-24.04-arm
+            tools: aarch64-linux
 
     steps:
       - name: Checkout code
