@@ -22,6 +22,7 @@ module Awsm::Aot
         architecture.to_s, metered.to_s,
         # Guarded and unguarded code run alike, so that nothing else would notice.
         Asm::Speculation::GUARDED.to_s,
+        JIT::Faults::ENABLED.to_s,
       }
       fields.each do |field|
         # The size keeps fields apart.

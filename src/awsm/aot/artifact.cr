@@ -1,9 +1,10 @@
 module Awsm::Aot
   # Binary form of the native code of a module.
   #
-  # Starts with the number of functions. Each has four numbers (its index, the
-  # size of its code, its number of sites and of handlers), followed by the
-  # code, sites and handlers. All numbers are 32-bit little endian.
+  # Starts with the number of functions. Each has six numbers (its index, the size
+  # of its code, its number of sites, handlers and accesses, and the register with
+  # the quantum), followed by the code, sites, handlers and accesses. All numbers
+  # are 32-bit little endian.
   #
   # Decoding rejects malformed data, but cannot tell harmful code from good
   # code: only decode what `Cache` or another trusted source returned.
@@ -15,10 +16,11 @@ module Awsm::Aot
       io = IO::Memory.new
       write(io, functions.size)
       functions.each do |function|
-        write(io, function.index, function.code.size, function.sites.size, function.handlers.size)
+        write(io, function.index, function.code.size, function.sites.size, function.handlers.size, function.accesses.size, function.quantum)
         io.write(function.code)
         function.sites.each { |site| write(io, site.offset, site.position) }
         function.handlers.each { |handler| write(io, handler.from, handler.to, handler.offset) }
+        function.accesses.each { |access| write(io, access.offset, access.position) }
       end
       io.to_slice
     end
@@ -32,7 +34,7 @@ module Awsm::Aot
       count = reader.number
       functions = [] of JIT::CompiledFunction
       count.times do
-        index, code_size, sites, handlers = reader.number, reader.number, reader.number, reader.number
+        index, code_size, sites, handlers, accesses, quantum = reader.number, reader.number, reader.number, reader.number, reader.number, reader.number
         if (last = functions.last?) && last.index >= index
           raise InvalidArtifactError.new("Functions are not in order")
         end
@@ -41,6 +43,8 @@ module Awsm::Aot
           index, code,
           reader.list(sites, 8) { JIT::CompiledFunction::Site.new(reader.offset(code), reader.number) },
           reader.list(handlers, 12) { JIT::CompiledFunction::Handler.new(reader.number, reader.number, reader.offset(code)) },
+          reader.list(accesses, 8) { JIT::CompiledFunction::Site.new(reader.offset(code), reader.number) },
+          quantum,
         )
       end
       raise InvalidArtifactError.new("Unexpected data at the end") unless reader.empty?
