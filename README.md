@@ -42,7 +42,7 @@ Cached code runs with all rights of the process.
 - Every entry carries an HMAC-SHA256 signature over its contents and its key. An entry that was changed, cut off, swapped with another or written by someone else is deleted, and the module compiled again.
 - The secret for that is created on first use, in a file only its owner can read. It is refused if others can read it, or if it is inside the cache directory.
 - Neither file is used if another user could write to its directory or replace a parent directory. Access control lists are not examined.
-- The key covers the module, the version and tables of the code generator, the architecture, and gas metering. Generated code does not depend on optional CPU features.
+- The key covers the module, the version and tables of the code generator, the architecture, gas metering, and whether code is guarded against speculative execution. Generated code does not depend on optional CPU features.
 
 This does not protect from other programs of the same user, who can read the secret.
 
