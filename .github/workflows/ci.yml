@@ -159,7 +159,7 @@ jobs:
         run: |
           mkdir -m 700 "$HOME/aot"
           export AWSM_AOT="$HOME/aot/cache"
-          for suite in core threads; do
+          for suite in core threads shared-everything; do
             for mode in default metered; do
               AWSM_AOT_FILL=1 python3 conformance/run.py runner --suite $suite --mode $mode
               python3 conformance/run.py runner --suite $suite --mode $mode

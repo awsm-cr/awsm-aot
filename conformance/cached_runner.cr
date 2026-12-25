@@ -32,10 +32,10 @@ class Awsm::JIT::ModuleCode
   property? installed = false
 
   def compile(index : Int32) : Void*
-    raise "Function #{index} is not in the cache"
+    compiled?(index) || raise "Function #{index} is not in the cache"
   end
 
   def optimize(index : Int32) : Void*
-    raise "Function #{index} is not in the cache"
+    compiled?(index) || raise "Function #{index} is not in the cache"
   end
 end
