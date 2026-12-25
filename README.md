@@ -1,8 +1,5 @@
 # awsm-aot
 
-> [!WARNING]
-> **Experimental.** Artifacts are **not authenticated**: anyone who can write to the cache directory can run native code. Functions that need runtime helpers do not work yet.
-
 [![CI](https://github.com/awsm-cr/awsm-aot/actions/workflows/ci.yml/badge.svg)](https://github.com/awsm-cr/awsm-aot/actions/workflows/ci.yml)
 
 Ahead-of-time compilation for [`awsm-jit`](https://github.com/awsm-cr/awsm-jit): compiles WebAssembly modules to native code and keeps it in a cache on disk that processes can share.
