@@ -7,6 +7,10 @@ require "./awsm/aot/artifact"
 require "./awsm/aot/cache"
 require "./awsm/aot/compiler"
 
+# WebAssembly in pure Crystal, made of the shards at https://github.com/awsm-cr.
+module Awsm
+end
+
 # Keeps the native code of WebAssembly modules between runs of a program.
 #
 # ```
