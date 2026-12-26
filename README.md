@@ -12,6 +12,7 @@ Add `awsm-aot` to your `shard.yml`:
 dependencies:
   awsm-aot:
     github: awsm-cr/awsm-aot
+    version: ~> 0.1.0
 ```
 
 Run `shards install`.
