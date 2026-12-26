@@ -4,7 +4,7 @@ module Awsm::Aot
   # Identifies the native code of a module by everything it depends on.
   struct Key
     # Version of the file format, and of the rules for what a key covers.
-    VERSION = 3
+    VERSION = 4
 
     # SHA-256 digest of everything below.
     getter digest : Bytes
